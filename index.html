@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chu against Han</title>
+<meta name="description" content="You are Liu Bang. You and Xiang Yu bring down an empire. Then you fight over it. A playable history of the Chu–Han war, 207 to 202 BC.">
+<meta name="claude:search" content="An interactive retelling of the war between Chu and Han (207 to 202 BC) for a phone: Xiang Yu, Liu Bang and the general Han Xin, in seven chapters from the boats at Julu to the songs at Gaixia. The historian Sima Qian narrates in dialogue, stops before each turning point to ask what you would do, then shows what happened on a 3D pen drawing of the battlefield that you can turn and pinch. Sepia ink on bare paper, red for Han and indigo for Chu, set in one upright book face.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+:root {
+  /* Layout, for a phone held upright: one pen drawing fills the screen. The chapter title sits at the
+     top, the narrator's face and his ruled caption sit at the bottom within reach of a thumb, and
+     nothing else competes with the drawing. Line and bare paper only: no fills, no boxes with weight.
+     Type: one book face, always upright, in three sizes. Size and weight carry the hierarchy; nothing
+     is set in capitals or spaced out. Red and indigo belong to the two sides and to nothing else.
+     Words: never a paragraph. The opening page is a title, one line and a button; the narrator gives
+     one sentence to a tap; the chapter list is names and dates.
+     One theme, by choice. */
+  --paper: #f3eee3;
+  --ink: #3a2a1e;
+  --ink-2: #57463a;  /* supporting text */
+  --soft: #736252;   /* dates and quiet labels */
+  --hair: #b5a796;   /* hairline rules */
+  --han: #9c3b2b;
+  --chu: #27405a;
+  --xin: #2e6b52;
+  --serif: "EB Garamond", Garamond, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --t-read: 23px;    /* the narrator's sentence */
+  --t-text: 19px;    /* everything else that is read */
+  --t-label: 16.5px; /* names, dates, buttons */
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--serif);
+  font-size: var(--t-text);
+  font-weight: 400;
+  line-height: 1.4;
+  font-variant-numeric: oldstyle-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 1.5px solid var(--chu); outline-offset: 3px; }
+h1, h2, p, figure, dl, dd { margin: 0; }
+.defs { position: absolute; width: 0; height: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* labels: who is speaking, when, and the buttons */
+.name, .date, .link, .step, .tag { font-size: var(--t-label); line-height: 1.2; }
+.name { font-weight: 600; color: var(--soft); }
+.date, .tag { color: var(--soft); }
+/* a small arrowhead, drawn with two hairlines, for anything that leads somewhere */
+.link::before, .step::before, .step::after, .choice::after, .arrow {
+  content: "";
+  flex: none;
+  width: 7px; height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg); /* points right */
+}
+
+/* a ruled frame whose lines just pass their corners, the way a draughtsman leaves them */
+.frame { position: relative; background: var(--paper); }
+.frame::before, .frame::after { content: ""; position: absolute; pointer-events: none; }
+.frame::before { inset: 0 -4px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.frame::after { inset: -4px 0; border-left: 1px solid var(--ink); border-right: 1px solid var(--ink); }
+
+/* pen lines of the narrator's portrait */
+.c, .d, .h { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.c { stroke-width: 1.25; }
+.d { stroke-width: .85; }
+.h { stroke-width: .6; opacity: .8; }
+
+/* ---------- the table ---------- */
+.table { position: absolute; inset: 0; }
+.table canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.nowebgl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; font-size: 21px; text-align: center; color: var(--soft); }
+
+.top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: max(2px, env(safe-area-inset-top)) 16px 30px;
+  pointer-events: none;
+  background: linear-gradient(rgba(243, 238, 227, .95) 55%, rgba(243, 238, 227, 0));
+}
+.top, .talk { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } /* a thumb on the page should never select text */
+.bar { display: flex; justify-content: space-between; align-items: center; }
+.link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; color: var(--ink-2); pointer-events: auto; }
+.link::before { display: none; }
+#btn-campaign::before { display: block; transform: rotate(135deg); margin-left: 2px; } /* points back, to the list */
+.top h1 { font-weight: 500; font-size: 30px; line-height: 1.08; letter-spacing: -.006em; text-wrap: balance; }
+.top .date { margin-top: 4px; }
+.hint { margin-top: 8px; font-size: var(--t-label); color: var(--soft); transition: opacity .6s; }
+body:not([data-screen="play"]) :is(.top, .talk, .cut, .veil) { visibility: hidden; } /* behind the opening page and the list, only the drawing shows */
+.hint.gone { opacity: 0; }
+
+/* ---------- the narrator ---------- */
+.talk {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr); /* the face, and a margin beside it for notes */
+  gap: 13px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.talk > * { pointer-events: auto; }
+.talk > .margin { position: relative; pointer-events: none; }
+.talk .who { width: 64px; }
+.who svg { width: 100%; height: auto; display: block; }
+#face, #face-cover { transition: opacity .16s; }
+.portrait.turn #face { opacity: .25; }
+.portrait.start { animation: start .34s; } /* news that startles him lifts his head */
+@keyframes start { 35% { transform: translateY(-4px); } 100% { transform: none; } }
+
+.caption { grid-column: 1 / -1; min-width: 0; padding: 12px 16px 0; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.caption.act { cursor: default; }
+/* one sentence at a time, set large, with room kept for three lines so the box holds still from tap to tap.
+   His sentences are always set the same way; his mood shows in his face. */
+.line { flex: 1; min-height: calc(3 * 1.3em); font-size: var(--t-read); line-height: 1.3; text-wrap: pretty; }
+.line .w { animation: ink .3s both; } /* inked in from the left, a word at a time */
+@keyframes ink { 0% { opacity: 0; } 100% { opacity: 1; } }
+/* a name or a term with a note behind it */
+/* the three leads, each in his own colour wherever he is named */
+.lead { font-weight: 600; }
+.lead.han { color: var(--han); }
+.lead.xin { color: var(--xin); }
+.lead.chu { color: var(--chu); }
+.term { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--soft); cursor: help; }
+.term.open { text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
+.term.lead { text-decoration: none; cursor: pointer; } /* a lead is marked by his colour; a tap on the name still brings his note */
+/* the note: written in the margin beside the narrator, and free to run up over the drawing */
+.note {
+  position: absolute;
+  left: 3px; right: 0; bottom: 0;
+  padding: 7px 4px 8px 13px;
+  border-left: 1px solid var(--hair);
+  background: rgba(243, 238, 227, .96);
+  font-size: 18px;
+  line-height: 1.34;
+  text-wrap: pretty;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: jot .18s;
+}
+.note[hidden] { display: none; }
+.note .name { display: block; color: var(--ink); font-size: 18px; margin-bottom: 1px; }
+@keyframes jot { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+.prompt { font-weight: 600; font-size: 24px; line-height: 1.16; padding: 2px 0 8px; text-wrap: balance; }
+.caption.act .prompt { flex: 1; min-height: calc(3 * 1.3 * var(--t-read)); padding-bottom: 0; } /* a move to make: the box stays the height it had */
+.choices { display: grid; }
+.choices:empty { display: none; }
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 3px 10px 0;
+  text-align: left;
+  font-size: 20px;
+  line-height: 1.24;
+  border-top: 1px solid var(--hair);
+}
+.choice::after { color: var(--soft); }
+.choice:last-child { border-bottom: 1px solid var(--hair); }
+.choice:active { background: rgba(58, 42, 30, .06); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.step { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 3px; font-weight: 600; }
+#btn-back { font-weight: 500; color: var(--ink-2); }
+#btn-back::before { transform: rotate(135deg); }
+#btn-back::after, #btn-next::before { display: none; }
+.step[disabled] { opacity: .3; cursor: default; }
+/* how far through the chapter: a hairline that fills with ink */
+.ticks { flex: 1; max-width: 132px; height: 1px; background: var(--hair); }
+.ticks i { display: block; height: 3px; margin-top: -1px; background: var(--ink); transition: width .35s; }
+
+/* ---------- cutscenes ---------- */
+/* For what happens indoors, a pen drawing is laid over the map: a ruled panel in the middle of the page,
+   the map behind it washed out to a trace. scenes.js draws the people and moves them. */
+.veil { position: absolute; inset: 0; background: rgba(243, 238, 227, .94); opacity: 0; pointer-events: none; transition: opacity .45s; }
+body.cutting .veil { opacity: 1; pointer-events: auto; }
+body.cutting :is(#hint, #btn-view) { display: none; } /* there is no table to turn while the drawing is up */
+body.tight .talk .who { visibility: hidden; } /* a short phone: the drawing takes the room his portrait had */
+.cut { position: absolute; opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
+.cut.on { opacity: 1; visibility: visible; transition: opacity .45s; }
+.cut svg { display: block; width: 100%; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.cut :is(.o, .p, .l, .t, .k) { stroke: var(--ink); stroke-width: 1.15px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cut .o { fill: var(--wash, var(--paper)); } /* a robe, washed in the colour of its side */
+.cut .p { fill: var(--paper); }
+.cut .l, .cut .t { fill: none; }
+.cut .t { stroke-width: .75px; opacity: .82; }
+.cut .k { fill: #94877a; stroke-width: 1px; }
+.cut .h { fill: var(--ink); stroke: none; opacity: .2; }
+.cut .hit { fill: transparent; pointer-events: all; }
+.cut .place { font-family: var(--serif); fill: var(--soft); }
+.cut .nm { font-family: var(--serif); font-style: italic; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-linejoin: round; }
+
+/* ---------- the opening page ---------- */
+/* The title, one line and one button, laid over the map of the country as it turns. Touches pass through to the map. */
+.landing { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.landing[hidden] { display: none; }
+.landing-top { padding: max(44px, calc(env(safe-area-inset-top) + 20px)) 24px 56px; background: linear-gradient(rgba(243, 238, 227, .96) 58%, rgba(243, 238, 227, 0)); }
+.landing-foot { display: grid; gap: 10px; padding: 64px 24px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(243, 238, 227, 0), rgba(243, 238, 227, .96) 44%); }
+.landing-top > *, .landing-foot > * { width: 100%; max-width: 412px; margin-left: auto; margin-right: auto; }
+.landing h1 { font-weight: 500; font-size: 54px; line-height: .96; letter-spacing: -.018em; }
+.hook { margin-top: 16px; font-size: 22px; line-height: 1.26; text-wrap: balance; }
+.nudge { font-size: var(--t-label); color: var(--soft); text-align: center; }
+.begin { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 20px 1px; font-size: 25px; font-weight: 600; pointer-events: auto; }
+.begin:active { background: #ebe5d8; }
+.arrow { display: block; width: 9px; height: 9px; }
+.landing .link { width: auto; justify-self: center; }
+.landing .link::after { content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+
+/* ---------- the chapter list ---------- */
+.cover { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(34px, env(safe-area-inset-top)) 22px 48px; background: rgba(243, 238, 227, .975); } /* the drawing is only a trace behind the list */
+.cover[hidden] { display: none; }
+.cover-in { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.cover h1 { font-weight: 500; font-size: 36px; line-height: 1; letter-spacing: -.012em; }
+/* who is who, by colour: three names in a row, each with two words under it */
+.cast { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; }
+.cast dt { font-weight: 600; font-size: 20px; line-height: 1.2; }
+.cast dd { font-size: var(--t-label); line-height: 1.2; color: var(--soft); }
+.cast .han { color: var(--han); }
+.cast .chu { color: var(--chu); }
+.cast .xin { color: var(--xin); }
+.chapters { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--hair); }
+.chapters li { border-top: 1px solid var(--hair); }
+.chapter {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 14px 2px 15px;
+  text-align: left;
+}
+.chapter .n { grid-row: span 2; color: var(--soft); }
+.chapter .t { font-weight: 500; font-size: 24px; line-height: 1.12; }
+.chapter .d { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-label); line-height: 1.2; color: var(--soft); }
+button.chapter:active { background: rgba(58, 42, 30, .06); }
+.chapter.stub { color: var(--soft); }
+.fine { font-size: var(--t-label); line-height: 1.36; color: var(--soft); }
+
+@media (max-width: 359px) { /* the narrowest phones */
+  :root { --t-read: 21px; --t-text: 18px; }
+  .top h1 { font-size: 27px; }
+  .cover h1 { font-size: 32px; }
+  .landing h1 { font-size: 46px; }
+  .hook { font-size: 20px; }
+  .cast dt { font-size: 19px; }
+  .prompt { font-size: 22px; }
+  .choice { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note, .line .w, .portrait.start { animation: none; }
+  .veil, .cut, .ticks i { transition: none; }
+  #face, #face-cover { transition: none; }
+}
+</style>
+</head>
+<body data-screen="landing">
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <!-- The narrator in profile: a placeholder pen sketch. The brow, eye and mouth are drawn by app.js for each mood. -->
+    <symbol id="bust" viewBox="0 0 120 150">
+      <!-- topknot, its band and the pin through it -->
+      <path class="c" d="M45.6 23.4C42.4 17.4 45.8 10.4 52.8 9.4C59.8 8.4 65.6 12.8 64.8 19.4C64.6 20.8 64.2 21.8 63.6 22.6"/>
+      <path class="d" d="M45 23.6C50.6 20.8 58 20.6 63.8 22.6M48.6 14.6C51.6 12.6 56.6 12.4 60.6 14.4"/>
+      <path class="c" d="M38.6 13.2L44.6 14.2M65.4 16.8L71.6 17.8"/>
+      <circle class="d" cx="37.4" cy="13" r="1.3"/>
+      <!-- the head, hair combed up toward the knot -->
+      <path class="c" d="M79 33.5C76.6 26.6 68 21 57 21.4C44 21.8 34 31 33.2 44C32.6 53 35.4 61.4 40.6 67.6C42.2 69.6 43.8 71.2 45.6 72.6"/>
+      <path class="d" d="M79 33.5C77 37.6 75 41.4 70.6 42.6C66.4 43.8 63.6 47.4 62.4 51.6C61.8 54 61 55.6 59.4 56.4M56.6 68.6C54.6 71.6 50.6 73.4 45.6 72.6"/>
+      <path class="d" d="M76.6 35.4C71 30.4 64.6 26.4 60 24M70.6 42C66 35.4 61 28.6 57.4 24.2M62.6 50.6C59.6 42 56.6 32 55 24.6M53.6 57.4C50 46 50.2 34 52.4 25M46.6 66.6C41.6 55 42.6 37.6 49.4 26M39.4 62.6C35.6 50 38.4 35.6 46.6 27"/>
+      <!-- forehead, nose, upper lip -->
+      <path class="c" d="M79 33.5C81.6 38 83.6 44 83.2 49.6C83 51.8 82.2 53 82.6 54.6C84.6 59.4 89.4 64.6 91.6 68.6C92.4 70.2 91.6 71.6 89.6 71.9C88 72.2 86.6 72 85.8 72.9C85.4 74.4 86.4 75.6 86.6 77C86.8 77.6 87.1 78 87.2 78.3"/>
+      <!-- ear -->
+      <path class="c" d="M59.4 56.4C55 54.6 52.2 58.4 53.2 62.8C54 66.6 56.8 69 59 67.6"/>
+      <path class="d" d="M57.2 59.6C55.6 60.8 55.8 63.6 57.4 64.8"/>
+      <!-- chin and jaw, a thin moustache and a wisp of beard -->
+      <path class="c" d="M84.4 83.8C85.8 86 85.6 89.6 83.2 91.4C77 93.6 68 91.6 62.8 86.2C60.6 82 59.4 76 59 69.6"/>
+      <path class="d" d="M86 75.2C83.4 74.6 80.6 75.8 78.8 78.4C77.8 80.6 77.4 83 77.6 85.4"/>
+      <path class="d" d="M82.4 92C82 97.4 80.6 102.4 78 107"/>
+      <path class="h" d="M80 92.6C79.4 97 78 101.4 76.2 104.8M77.6 92.8C77 96 75.8 99 74.4 101.4"/>
+      <!-- neck, and a robe crossed at the collar -->
+      <path class="c" d="M45.6 72.6C45.8 79 44.6 85 42 90.4M66.6 90.6C66.2 95 66.8 99.4 68.8 103.4"/>
+      <path class="c" d="M40.4 89.2C47 97.2 57 103.6 69.6 105.8C72.6 111 75 117.4 76.4 124.6"/>
+      <path class="d" d="M43.4 87.4C49.6 94.6 58.6 100.4 68.4 102.4M37.6 92.6C46 102.4 58 110 71.2 112.8C72.6 116.6 73.6 120.6 74.2 124.6"/>
+      <path class="c" d="M39.4 90.6C28 95.6 17.6 104.6 12.6 117.6C10 124.6 8.8 133 8.6 142M70.8 106.8C82 110.8 93.6 118.8 100.6 130.6C102.8 134.6 104.4 139 105.4 143.4"/>
+      <path class="d" d="M30 104.4C36 116 40 130 41 144M52.6 112.6C56.6 122.4 58.8 133 59 144"/>
+      <path class="h" d="M88.6 125C86.6 131 85.6 137.6 86 144M19.6 121.6C25.4 127.6 29.4 135.6 30.6 143.6M76.4 124.6C76.6 131 76 137.6 74.6 144"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="table" id="table" role="img" aria-label="A 3D pen drawing of the battlefield. Drag to turn it, pinch to zoom."></div>
+
+<div class="veil" aria-hidden="true"></div>
+<div class="cut frame" id="cut"></div>
+
+<header class="top">
+  <div class="bar">
+    <button type="button" class="link" id="btn-campaign">Chapters</button>
+    <button type="button" class="link" id="btn-view">Reset view</button>
+  </div>
+  <h1 id="ch-title"></h1>
+  <p class="date" id="ch-date"></p>
+  <p class="hint" id="hint">Drag to turn the table. Pinch to zoom.</p>
+</header>
+
+<section class="talk" id="talk" aria-label="The narrator">
+  <figure class="who frame">
+    <svg class="portrait" id="portrait" viewBox="0 0 120 150" aria-hidden="true"><use href="#bust"/><g id="face"></g></svg>
+  </figure>
+  <div class="margin"><aside class="note" id="note" aria-live="polite" hidden></aside></div>
+  <div class="caption frame" id="caption">
+    <p class="name" id="who-name"></p>
+    <p class="prompt" id="prompt" hidden></p>
+    <p class="line" id="line" data-mood="calm" aria-hidden="true"></p>
+    <p class="sr" id="line-sr" aria-live="polite"></p>
+    <div class="choices" id="choices"></div>
+    <div class="row">
+      <button type="button" class="step" id="btn-back">Back</button>
+      <span class="ticks" id="dots" aria-hidden="true"><i></i></span>
+      <button type="button" class="step" id="btn-next">Next</button>
+    </div>
+  </div>
+</section>
+
+<section class="landing" id="landing" aria-label="Chu against Han">
+  <div class="landing-top" id="landing-top">
+    <h1>Chu against Han</h1>
+    <p class="hook" id="hook"></p>
+  </div>
+  <div class="landing-foot" id="landing-foot">
+    <p class="nudge">Drag to turn the table.</p>
+    <button type="button" class="begin frame" id="btn-begin"><span id="begin-label">Begin</span><i class="arrow" aria-hidden="true"></i></button>
+    <button type="button" class="link" id="btn-list">Chapters</button>
+  </div>
+</section>
+
+<section class="cover" id="cover" aria-label="Chapters" hidden>
+  <div class="cover-in">
+    <h1>Chu against Han</h1>
+    <dl class="cast" id="cast"></dl>
+    <ol class="chapters" id="chapters"></ol>
+    <p class="fine">Told from Sima Qian’s Records of the Grand Historian. The maps are sketches: distances are squeezed to fit the table.</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="campaign.js"></script>
+<script src="c0-before.js"></script>
+<script src="c1-julu.js"></script>
+<script src="c2-hongmen.js"></script>
+<script src="c3-chencang.js"></script>
+<script src="c4-pengcheng.js"></script>
+<script src="c5-jingxing.js"></script>
+<script src="c6-weishui.js"></script>
+<script src="c7-gaixia.js"></script>
+<script src="glossary.js"></script>
+<script src="lands.js"></script>
+<script src="stage.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
